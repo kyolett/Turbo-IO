@@ -1,5 +1,7 @@
 # Turbo IO · 雷鸟 iO / RayNeo iO 非官方 SDK
 
+> **English:** [README.en.md](README.en.md) · [Android add-on](android-addon/README.en.md) · [Android install & flashing](android-addon/docs/INSTALL_AND_FLASH.en.md) · [TVP2 firmware](docs/TVP2_TAR2.en.md) · [Developer SDK](docs/DEVELOPER_ECOSYSTEM.en.md)
+
 ![Turbo IO · Android 与 iOS 双端源码已公开：仪表盘、原生应用与开发者 SDK](docs/screenshots/android-ios-release-hero-20260927.png)
 
 **Android / iOS 双端源码已公开。** 面向开发者的雷鸟 iO 智能眼镜 SDK、手机 App 扩展与眼镜端应用研究项目：自有 AI、音乐、阅读、导航、番茄时钟，以及可自定义的仪表盘和小应用 SDK。**不是给小白刷机即用的成品。原生鸿蒙 HarmonyOS 已停止更新，保留历史源码供参考。**

@@ -12,7 +12,7 @@ public final class VietnameseCandidateTest {
  static void read(OfficialOtaGate g,int type,Object req,Object reply){ok(g.outbound("peer",f(type,req),now++,true,true));g.inbound("peer",f(type,reply),now++);}
  static void preflight(OfficialOtaGate g,String os){read(g,1,null,version(os));read(g,2,null,OtaFrame.object("BatteryLevel",80));read(g,3,OtaFrame.object("OtaSize",OtaPackage.ZIP_SIZE),OtaFrame.object("Result",true));read(g,11,null,OtaFrame.object("Result",true));}
  public static void main(String[] args)throws Exception{
-  ok("VIETNAMESE".equals(OtaPackage.TOKEN)&&"VI-UI".equals(OtaPackage.CODE)&&OtaPackage.PIN_COUNT==20&&"Strix OS 1.0.7.15".equals(OtaPackage.VERSION));
+  ok("CROWN2VI".equals(OtaPackage.TOKEN)&&"CROWN2-VI".equals(OtaPackage.CODE)&&OtaPackage.PIN_COUNT==20&&"Strix OS 1.0.7.15".equals(OtaPackage.VERSION));
   ok("1.0.30".equals(HostAbi.VERSION)&&"com.ffalconxr.mercury.coreconnect.v0".equals(HostAbi.message())&&"v".equals(HostAbi.send())&&"i".equals(HostAbi.list()));
   byte[] zip=Files.readAllBytes(Paths.get(args[0]));
   OtaPackage pkg=OtaPackage.verify(zip);

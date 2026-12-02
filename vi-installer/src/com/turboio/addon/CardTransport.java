@@ -1,0 +1,32 @@
+package com.turboio.addon;
+import java.util.*;
+import java.nio.charset.StandardCharsets;
+import static com.turboio.addon.BoundedJson.*;
+import static com.turboio.addon.CardCodec.object;
+
+/** Read -> targeted mutation -> readback -> optional reorder -> readback. No retry.
+ * Ported from Turbo IO (status strings in English). Message-only over the lean NativeTransfer. */
+final class CardTransport {
+    private static String owner="",peer="",id="",step="",note="Idle";private static long sequence;private static Map<String,Object> before,install;private static boolean first,mutated,initialized,readOnly;private static Runnable changed;
+    static void init(){if(!initialized){initialized=true;NativeTransfer.receive(CardTransport::event);}}
+    static void listen(Runnable r){changed=r;}static void detach(){changed=null;}static String status(){return note;}static boolean busy(){return !owner.isEmpty();}
+    private static void mark(String s){note=s;if(changed!=null)changed.run();}
+    static void publish(Map<String,Object> doc,boolean top){if(busy()){mark("Previous round still confirming");return;}readOnly=false;try{install=CardCodec.install(doc,CardIcons::pixels);id=(String)doc.get("id");first=top;begin();}catch(RuntimeException e){mark("Card validation failed, not sent");}}
+    static void remove(String ident){if(busy())return;if(ident==null||!(ident.matches("turbo_ui_card_[a-z0-9_]{1,34}")||ident.equals("turbo_ui_devcard_v1")))return;readOnly=false;id=ident;install=null;first=false;begin();}
+    private static void begin(){String lease=UUID.randomUUID().toString();if(!NativeTransfer.acquireMessages(lease)){mark("Connect glasses and end other transfers first");return;}owner=lease;peer=NativeTransfer.connected();before=null;mutated=false;query("before");}
+    private static void end(String s){String old=owner;owner="";sequence=0;before=null;install=null;step="";NativeTransfer.releaseMessages(old);mark(s);}
+    private static void query(String stage){send(object("cmd","dashboard_config","payload",object("version",1,"value",0)),stage);}
+    private static void send(Map<String,Object> json,String stage){if(owner.isEmpty())return;if(!peer.equals(NativeTransfer.connected())){end("Connection changed, stopped; re-read config");return;}long seq=0x40000000L+new java.security.SecureRandom().nextInt(0x3fffffff);sequence=seq;step=stage;String lease=owner;try{byte[] bytes=CardEnvelope.request(seq,json);mark("Dashboard · "+stage+" · "+bytes.length+" bytes, waiting");if(stage.equals("install")||stage.equals("remove")||stage.equals("order"))mutated=true;NativeTransfer.sendMessage(owner,peer,bytes,()->{if(owner.equals(lease)&&sequence==seq)end("Send failed, result unconfirmed; no auto-resend");});NativeTransfer.MAIN.postDelayed(()->{if(owner.equals(lease)&&sequence==seq)end(mutated?"No reply in 20s; change result unknown; check the glasses":"Read timed out; card unchanged");},20000);}catch(Exception e){end("Transport call failed");}}
+    private static Map<String,Object> config(Map<String,Object> j){if(!"dashboard_config".equals(j.get("cmd")))throw new IllegalArgumentException();Object raw=map(j.get("payload")).get("data");Map<String,Object> c=map(raw instanceof String?BoundedJson.readDevice(((String)raw).getBytes(StandardCharsets.UTF_8)):raw);CardCodec.rows(c);return c;}
+    private static Map<String,Object> find(Map<String,Object> c,String id){for(Object o:CardCodec.rows(c))if(id.equals(map(o).get("id")))return map(o);return null;}
+    private static boolean expected(String stage,Map<String,Object> j){if(stage.equals("install")||stage.equals("remove"))return j.get("code") instanceof Number;if(stage.equals("order"))return "dashboard_update".equals(j.get("cmd"));return "dashboard_config".equals(j.get("cmd"));}
+    private static final Map<String,String> STEPS=new HashMap<>();static{STEPS.put("before","read config");STEPS.put("install","submit card");STEPS.put("verify-install","verify install");STEPS.put("order","pin to top");STEPS.put("verify-order","verify order");STEPS.put("remove","remove");STEPS.put("verify-remove","verify remove");}
+    private static void event(String d,byte[] bytes){if(owner.isEmpty()||!d.equals(peer))return;CardEnvelope.Reply r=CardEnvelope.reply(bytes);if(r==null||r.sequence!=sequence)return;if(!peer.equals(NativeTransfer.connected())){end("Connection changed, stopped");return;}try{Map<String,Object> j=r.json;String current=step;if(!expected(current,j))return;
+            if(current.equals("before")){before=config(j);Map<String,Object> old=find(before,id);if(old!=null&&!"a2ui".equals(old.get("type")))throw new IllegalArgumentException();if(install==null&&old==null){end("Glasses has no such card");return;}send(install!=null?install:object("cmd","widget_uninstall","payload",object("data",object("id",id))),install!=null?"install":"remove");}
+            else if(current.equals("install")||current.equals("remove")){if(number(j.get("code"),0,65535)!=0){end("Glasses rejected the change");return;}query(current.equals("install")?"verify-install":"verify-remove");}
+            else if(current.equals("verify-install")){Map<String,Object> after=config(j);Map<String,Object> own=find(after,id);if(own==null||!"a2ui".equals(own.get("type"))||!CardCodec.preserves(before,after,id))throw new IllegalArgumentException();if(first){Map<String,Object> ordered=CardCodec.first(after,id);send(object("cmd","dashboard_update","payload",object("version",1,"value",0,"data",new String(canonical(ordered),StandardCharsets.UTF_8))),"order");}else end("Glasses confirmed and read back the card; other cards kept");}
+            else if(current.equals("order")){if(!"dashboard_update".equals(j.get("cmd"))||number(map(j.get("payload")).get("value"),0,65535)!=0)throw new IllegalArgumentException();query("verify-order");}
+            else if(current.equals("verify-order")){Map<String,Object> after=config(j);List<Object> rows=CardCodec.rows(after);if(rows.isEmpty()||!id.equals(map(rows.get(0)).get("id"))||!CardCodec.preserves(before,after,id))throw new IllegalArgumentException();end("Card pinned to top and confirmed; other cards kept");}
+            else if(current.equals("verify-remove")){Map<String,Object> after=config(j);if(find(after,id)!=null||!CardCodec.preserves(before,after,id))throw new IllegalArgumentException();end("Card removed; other cards kept");}
+        }catch(RuntimeException e){String why=e.getMessage()==null?"":": "+e.getMessage();end("Config/reply mismatch ("+STEPS.getOrDefault(step,step)+why+"), stopped; check the glasses");}}
+}

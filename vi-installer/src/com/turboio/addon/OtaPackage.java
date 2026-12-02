@@ -9,29 +9,29 @@ import java.util.zip.*;
  * (built by vietnamese-ui/build_vi.py), for RayNeo AI Android 1.0.30. Not an arbitrary firmware loader.
  * Values between the GENERATED markers come from vi-installer/tools/pins.py; do not edit by hand. */
 final class OtaPackage {
- static final String VERSION="Strix OS 1.0.7.15", NAME="VI-UI · Vietnamese interface (Polski slot)";
+ static final String VERSION="Strix OS 1.0.7.15", NAME="CROWN2-VI · Vietnamese UI + Now Playing card";
  /** One-time authorization phrase typed by the user; also the feed/gate candidate token. */
- static final String TOKEN="VIETNAMESE", CODE="VI-UI";
+ static final String TOKEN="CROWN2VI", CODE="CROWN2-VI";
  /** Glasses versions this candidate may be offered over (same version: data-only change). */
  static final List<String> BASES=Arrays.asList("Strix OS 1.0.7.15");
  static final List<String> BASE_CODES=Arrays.asList("01.00.07.0015");
  static final String FEED_VERSION="0100070015", DIRECTORY="Strix_OS_1.0.7.15";
  /** What the user checks on the lens before releasing the result guard. */
- static final String MARKER="Vietnamese text when the glasses language is set to Polski";
+ static final String MARKER="Vietnamese text when the glasses language is Polski, and a Now Playing card on the dashboard";
  static final int FEED_CODE=100070015;
  /** Unpacked members of the 1.0.7.15 package total about 20.4 MB (TVP2 used a 19 MB cap). */
  static final int EXPANDED_LIMIT=24000000;
  // GENERATED-BEGIN
- static final int ZIP_SIZE=10510609, AP_SIZE=9206244;
- static final String ZIP_SHA="a76dbed01d7b5c349ce39e0cbaf3381ae190bbdaff66ae1fe98a7370f4928467";
- static final String AP_SHA="ee371dd65fab0b6bd18523e0d4743b16695b888f85bf15a9b4bbb824876c3291";
+ static final int ZIP_SIZE=10637349, AP_SIZE=9410916;
+ static final String ZIP_SHA="cb2a6a0b0d3fa063f8f89308496b8b2546be570fbd29ed0370a09e723a7eb251";
+ static final String AP_SHA="60fc13988afd2bd1ee9390d274c38ce9772e796997308780b20f1d16f4cb15c6";
  // Restoring the AP row to the stock values must reproduce the stock 1.0.7.15 manifest exactly.
  private static final int STOCK_AP_SIZE=9193116;
  private static final String STOCK_AP_MD5="4208a2a46238747541c565f06e75179c";
  private static final String STOCK_MANIFEST="6f384f752410c7c3df633b955c23873a558ab924e0bc02fc3825421cc9d253ff";
  // Every member except nuttx_ap.bin and OtaFileInfo.json is byte-identical to stock 1.0.7.15.
  private static final String[] PINS={
-  "OtaFileInfo.json 3554 02432428c46435b368772b1170ebe8451714ab11ede3fe298d3788b962fbe068",
+  "OtaFileInfo.json 3554 01efbe4b3beaa7e9ed654e5492a872bb11950a5250a50c97bfdec3edd6fc9f6e",
   "amap_rtos_sdk 775548 a14c47776864b5786bf61e4c37e159259c8d7c9b94ad6664e4526eadc445574a",
   "bt_controller.bin 613996 180613fd6999479576e11fe30fba8e40b753c07fe14e641b7b643223cfadcf8b",
   "cb_fw_venus.bin 114592 8799f12071bdac082218e3601c24ab0989275fc2f7db74e37b8314a225c2cf7d",
@@ -41,7 +41,7 @@ final class OtaPackage {
   "fac_test_img.bin 1821552 18eb0901c3e0daeae48dd5f015252b6931ea7368f0160c2c985c4e74296d17eb",
   "images.bin 450307 7dbcdb1ea6d299e22d162b83090425490cdbf5539334faefbbc3055bbd0cf820",
   "lotties.bin 757200 1a8df3b76a77d306f77e323b539f8531d99a52173634bacedca5c0e497b6b537",
-  "nuttx_ap.bin 9206244 ee371dd65fab0b6bd18523e0d4743b16695b888f85bf15a9b4bbb824876c3291",
+  "nuttx_ap.bin 9410916 60fc13988afd2bd1ee9390d274c38ce9772e796997308780b20f1d16f4cb15c6",
   "nuttx_apc1.bin 1443144 9ab171cfffeaaa1a3f2bbad1e754cfaf62b78778e3ae94283426e1b7a80d7184",
   "nuttx_audio.bin 1461920 549a72c032595e3829da7d63b7e1fd13cceda1a55dfefa7a7cad02db5a9b42ab",
   "nuttx_bth.bin 1279220 854278b7808d7b3f76147ea29e23b0d92186fb81e427590a916ca312f63c697b",

@@ -14,25 +14,24 @@ final class GlassExtrasUI {
     private GlassExtrasUI(){}
 
     static void show(Activity a){
-        NowPlaying.init(a);
+        NowCard.init(a);
         EditorialUI.Screen s=new EditorialUI.Screen(a,"Glasses extras");
 
         s.body.addView(EditorialUI.text(a,
-            "Show the song and artist from Spotify, YouTube Music or any player on the glasses, using the "+
-            "subtitle overlay your firmware already has. Text only — album art would need a firmware patch. "+
-            "While this is on it uses the subtitle overlay, so turn it off to use live captions.",
+            "Show a Now Playing tile on the glasses dashboard: album art, song and artist, and a progress bar, "+
+            "read from Spotify, YouTube Music or any player on your phone. Needs the CROWN2+Vietnamese firmware. "+
+            "Album art is black-and-white, and the progress bar refreshes every ~25 seconds.",
             15,EditorialUI.INK));
 
         LinearLayout card=EditorialUI.card(a,s.body);
         TextView statusView=EditorialUI.text(a,"",14,EditorialUI.MUTED);
         card.addView(statusView);
 
-        Runnable refresh=()->MAIN.post(()->statusView.setText(
-            "Now playing: "+NowPlaying.status()+"\nGlasses: "+GlassCaption.status()));
-        NowPlaying.changed=refresh;refresh.run();
+        Runnable refresh=()->MAIN.post(()->statusView.setText(NowCard.status()));
+        NowCard.changed=refresh;refresh.run();
 
-        EditorialUI.toggle(a,card,"Show now playing on glasses",NowPlaying.enabled(),(v,on)->{
-            if(on&&!NowPlaying.hasAccess()){
+        EditorialUI.toggle(a,card,"Now Playing tile on dashboard",NowCard.enabled(),(v,on)->{
+            if(on&&!NowCard.hasAccess()){
                 v.setChecked(false);
                 EditorialUI.confirm(a,"Allow notification access?",
                     "To read what’s playing, the RayNeo app needs notification access (it likely already has it for "+
@@ -40,24 +39,19 @@ final class GlassExtrasUI {
                     ()->openListenerSettings(a));
                 return;
             }
-            NowPlaying.setEnabled(on);refresh.run();
+            NowCard.setEnabled(on);refresh.run();
         });
 
-        if(!NowPlaying.hasAccess())
+        if(!NowCard.hasAccess())
             EditorialUI.button(a,s.body,"Grant notification access",false,()->openListenerSettings(a));
-
-        EditorialUI.button(a,s.body,"Overlay stuck? Mark it free",false,()->{
-            GlassCaption.confirmIdle();refresh.run();
-            EditorialUI.notice(a,"Marked the overlay as free. If the glasses still show a stale line, close it from the glasses.");
-        });
 
         if(OfficialOtaBridge.enabled())
             EditorialUI.button(a,s.body,"Firmware installer (advanced)",false,()->OfficialOtaBridge.show(a));
 
         EditorialUI.gap(a,s.body,8);
         s.body.addView(EditorialUI.text(a,
-            "Safe by design: off by default, only touches the subtitle overlay, and stops itself if the glasses "+
-            "disconnect or refuse a line.",13,EditorialUI.MUTED));
+            "Safe by design: off by default, reads the dashboard before changing it, keeps your other cards, and "+
+            "stops if the glasses disconnect or refuse a change.",13,EditorialUI.MUTED));
     }
 
     private static void openListenerSettings(Activity a){

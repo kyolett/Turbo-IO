@@ -6,9 +6,11 @@ cd "$(dirname "$0")"
 sdk="${ANDROID_SDK_ROOT:?Set ANDROID_SDK_ROOT}"
 android_jar="$sdk/platforms/android-35/android.jar"
 d8="$sdk/build-tools/35.0.0/d8"
-candidate=../vietnamese-ui/dist/StrixOS-1.0.7.15-Vietnamese-UI-TEST.zip
 stock=../firmware-research/strix-1.0.7.15/stock/Strix-OS-1.0.7.15-original.zip
-(cd ../vietnamese-ui/dist && sha256sum -c SHA256SUMS)
+# Candidate = Turbo IO CROWN2 (music runtime + dashboard card) with the Vietnamese strings merged in,
+# built offline by vietnamese-ui/build_vi.py and committed here so the pinned bytes are reproducible.
+candidate=dist/firmware/StrixOS-1.0.7.15-Crown2-Vietnamese.zip
+(cd dist/firmware && sha256sum -c SHA256SUMS)
 rm -rf build && mkdir -p build/test build/classes build/dex
 # 1. Offline logic tests (pure Java, no Android).
 pure=(BoundedJson HostAbi OtaFrame OtaPackage OtaRecoveryGuard OfficialOtaFeed OfficialOtaGate OfficialOtaPreflightPoll HostBusiness NavReflect MiniTransfer)

@@ -1,0 +1,42 @@
+name: VI installer add-on
+
+# Compiles the install-only add-on (no RayNeo files involved) and commits the resulting DEX
+# to vi-installer/dist/ so it can be merged into a locally supplied RayNeo AI 1.0.30 APK.
+on:
+  push:
+    branches: [vietnamese-ui]
+    paths:
+      - 'vi-installer/src/**'
+      - 'vi-installer/tests/**'
+      - 'vi-installer/build_addon.sh'
+      - '.github/workflows/vi-installer.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Android SDK packages
+        run: |
+          yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" > /dev/null
+      - name: Test and compile
+        run: vi-installer/build_addon.sh
+      - name: Commit the compiled add-on
+        run: |
+          mkdir -p vi-installer/dist
+          cp vi-installer/build/dex/classes.dex vi-installer/dist/addon.dex
+          (cd vi-installer/dist && sha256sum addon.dex > addon.dex.sha256)
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add vi-installer/dist/addon.dex vi-installer/dist/addon.dex.sha256
+          if git diff --cached --quiet; then echo "unchanged"; exit 0; fi
+          git commit -m "Build install-only add-on DEX (${GITHUB_SHA::7})"
+          git push

@@ -1,0 +1,38 @@
+# Porting notes: RayNeo AI Android 1.0.30 (base APK)
+
+Input analysed: `RayNeo_AI.apk` (base split only), SHA-256
+`034f61ecbf33efbb579c28ad4159390052e60026f49e495ae826bb1e918cb6a8`, 7 DEX files, ~62,800 classes.
+The APK itself is RayNeo's software and is not stored in this repository.
+
+In 1.0.30 the glasses-connection package is no longer renamed: it is
+`com/ffalconxr/mercury/coreconnect/` (class names inside are still short and obfuscated).
+
+| Role (add-on name) | 1.0.7 (230) | 1.0.30 |
+|---|---|---|
+| transport package `T` | `Y3` | `com/ffalconxr/mercury/coreconnect` |
+| sdk package `S` | `j4` | `lc` |
+| core package `C` | `k4` | `mc` |
+| message `M` | `LY3/S;` | `Lcom/ffalconxr/mercury/coreconnect/v0;` |
+| message ctor | `([B String String S/h S/Q T/b Z Z C/p Function2)V` | `([B String String lc/h lc/r0 coreconnect/b Z Z mc/p Function2)V` |
+| message fields b, c, e, k | `String, S/h, [B, Function2` | same names and types |
+| send queue (static) | `LY3/V;->o(M)V` | `coreconnect/y0;->s(v0)V` |
+| sender class | `LY3/u;` | `coreconnect/w;` |
+| sender singleton | `h:LY3/u;` | `h:coreconnect/w;` (unchanged name) |
+| sender list | `g()List` | `i()List` |
+| send method | `t(M, Function2)V` | `v(v0, Function2)V` |
+| file method | `u(File, String, C/q, String)String` | `w(File, String, mc/q, String)String` |
+| enum with `MARS_FOTA`, `AI_SUBTITLE`… | `S/h` | `lc/h` |
+| error enum | `S/A`, constant obfuscated as `r` | `lc/a0`, constant keeps its name `MESSAGE_SEND_FAILED` |
+| `SmallCore` enum | `C/q` | `mc/q` |
+| `NORMAL` enum | `T/b` | `coreconnect/b` |
+| voice listener | `Lq8/c$c;` | `Lmm0/d$c;` |
+| voice stop entry | `s(String,Z,Z)V` with `"stop_assistant"` | `Lmm0/d;->v(String,Z,Z)V` |
+| always-on controller | separate class `f(ZZZZ)V` + `k()` | changed; `rayneo_venus_sdk_plugin/o.e(ZZZZ)` (needs review) |
+| `MainActivity.onPostResume` | present | present |
+| `NotificationsHandlerService` | present | present |
+
+Still needed: the arm64 split (`split_config.arm64_v8a.apk`) for `libapp.so`, to check the
+update-check route strings (`/xrlauncherapi/v1/signApi/gray/upgrade`, `/xrlauncherhwapi/...`).
+
+Plan: an OTA-only build of the add-on (only the firmware-install hooks), with the firmware pin
+set changed from TVP2 to the Vietnamese 1.0.7.15 package built by `build_vi.py`.

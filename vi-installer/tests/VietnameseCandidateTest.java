@@ -16,7 +16,7 @@ public final class VietnameseCandidateTest {
   ok("1.0.30".equals(HostAbi.VERSION)&&"com.ffalconxr.mercury.coreconnect.v0".equals(HostAbi.message())&&"v".equals(HostAbi.send())&&"i".equals(HostAbi.list()));
   byte[] zip=Files.readAllBytes(Paths.get(args[0]));
   OtaPackage pkg=OtaPackage.verify(zip);
-  ok(pkg.size("nuttx_ap.bin")==OtaPackage.AP_SIZE&&OtaPackage.AP_SIZE==9206244&&pkg.size("bt_controller.bin")==613996);
+  ok(pkg.size("nuttx_ap.bin")==OtaPackage.AP_SIZE&&OtaPackage.AP_SIZE==9410916&&pkg.size("bt_controller.bin")==613996);
   ok(BoundedJson.list(pkg.manifest()).size()==19);
   rejects(()->pkg.size("OtaFileInfo.json"));
   // Anything else (e.g. the unmodified stock 1.0.7.15 package) is refused.

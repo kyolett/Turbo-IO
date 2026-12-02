@@ -1,0 +1,45 @@
+name: Vietnamese UI firmware
+
+# Rebuilds the experimental Vietnamese-interface OTA package (Polski slot) whenever the
+# translations or the build script change. Offline build only: nothing is sent to any device.
+on:
+  push:
+    paths:
+      - 'vietnamese-ui/**'
+      - '.github/workflows/vietnamese-ui.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the stock firmware is the untouched 1.0.7.15 package
+        working-directory: firmware-research/strix-1.0.7.15/stock
+        run: sha256sum -c SHA256SUMS
+
+      - name: Build and verify
+        run: |
+          mkdir -p out
+          python3 vietnamese-ui/build_vi.py \
+            --stock firmware-research/strix-1.0.7.15/stock/Strix-OS-1.0.7.15-original.zip \
+            --out out/StrixOS-1.0.7.15-Vietnamese-UI-TEST.zip | tee out/build-report.json
+          cd out && sha256sum StrixOS-1.0.7.15-Vietnamese-UI-TEST.zip > SHA256SUMS
+
+      - name: Summary
+        run: |
+          {
+            echo "### Vietnamese UI package (Strix OS 1.0.7.15, Polski slot)"
+            echo '```json'; cat out/build-report.json; echo '```'
+            echo "Experimental and untested on glasses. There is no Android installer for app 1.0.30 yet."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vietnamese-ui-1.0.7.15
+          path: out/
+          retention-days: 30

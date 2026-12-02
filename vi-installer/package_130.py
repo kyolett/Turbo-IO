@@ -26,6 +26,9 @@ SPLITS = {  # file name -> pinned SHA-256 (RayNeo AI 1.0.30 build 523, Play spli
 }
 LIBAPP = 'lib/arm64-v8a/libapp.so'
 LIBAPP_SHA = 'c447206b17af1aeebc198fd7c683dcea0b51e879183267faa86cb712747535ec'
+# RayNeo direct-download (non-Play) RayNeo_AI_1.0.30.apk: single arm64 APK, no PairIP license check.
+SINGLE_SHA = '95b31719b7f4e0229a20cb29f3885dcc5a192b9f681b35ee0892accb2100e6d9'
+SINGLE_LIBAPP_SHA = '5d196b14c5759cb6f763e5f36f3d7cf72ca52386c25dd8af49f3347c52217632'
 ROUTES = {  # original Dart string -> same-length, same-hash local route (Turbo IO makeRoute)
     '/xrlauncherapi/v1/signApi/gray/upgrade': 'http://127.0.0.1:18794/g/xxxxxxxA78p2M',
     '/xrlauncherhwapi/v1/signApi/gray/upgrade': 'http://127.0.0.1:18794/g/xxxxxxxxxxCCXhB',
@@ -159,11 +162,90 @@ def copy_zip(src, dst, replace=None, add=None):
             zout.writestr(info, data)
 
 
+def patch_libapp(lib, pin):
+    if sha(lib) != pin:
+        die('libapp.so is not the pinned build')
+    patched = bytearray(lib)
+    for orig, route in ROUTES.items():
+        o = lib.find(orig.encode())
+        if o < 0 or lib.find(orig.encode(), o + 1) != -1 or len(route) != len(orig) or lib[o - 1] != 0x80 + (len(orig) << 1):
+            die(f'route string {orig} not unique / not in the expected format')
+        patched[o:o + len(orig)] = route.encode()
+    diff = sum(1 for x, y in zip(lib, patched) if x != y)
+    if diff > sum(len(r) for r in ROUTES.values()):
+        die('unexpected libapp.so change size')
+    return bytes(patched), diff
+
+
+def single(a):
+    """Direct-download single APK: hooks, add-on, manifest and libapp.so routes in one file, one signature."""
+    src, out = pathlib.Path(a.apk), pathlib.Path(a.out)
+    if out.exists():
+        die(f'{out} exists')
+    work = out / 'work'; work.mkdir(parents=True)
+    report = {'mode': a.mode, 'input': {}, 'changes': []}
+    if sha(src.read_bytes()) != SINGLE_SHA:
+        die('APK is not the pinned RayNeo AI 1.0.30 direct-download file')
+    if any(n.startswith('com/pairip') for n in []) or b'com.pairip' in zipfile.ZipFile(src).read('AndroidManifest.xml').replace(b'\0', b''):
+        die('this APK contains the Play license check')
+    report['input']['apk'] = SINGLE_SHA
+    addon = pathlib.Path(a.addon).read_bytes()
+    if sha(addon) != (pathlib.Path(a.addon).parent / 'addon.dex.sha256').read_text().split()[0]:
+        die('addon.dex does not match addon.dex.sha256')
+    host = work / 'host'
+    subprocess.run(['java', '-jar', a.apktool, 'd', '--no-res', '-o', str(host), str(src)], check=True)
+    moved = []
+    for desc, header, body in HOOKS:
+        f = class_file(host, desc); hook(f, header, body)
+        rel = f.relative_to(host); dest = host / HOOK_DIR / pathlib.Path(*rel.parts[1:])
+        dest.parent.mkdir(parents=True, exist_ok=True); shutil.move(str(f), str(dest)); moved.append((desc, rel.parts[0]))
+        report['changes'].append(f'hook {desc} (moved from {rel.parts[0]})')
+    rebuilt = work / 'rebuilt.apk'
+    subprocess.run(['java', '-jar', a.apktool, 'b', str(host), '-o', str(rebuilt)], check=True)
+    with zipfile.ZipFile(rebuilt) as z:
+        new = {n: z.read(n) for n in z.namelist() if re.fullmatch(r'classes\d*\.dex', n)}
+    hook_dex = 'classes8.dex'
+    if hook_dex not in new or dex_classes(new[hook_dex]) != {d for d, _ in moved}:
+        die('hook DEX does not contain exactly the hooked classes')
+    changed = sorted({('classes.dex' if s == 'smali' else s.replace('smali_', '') + '.dex') for _, s in moved})
+    for name in changed:
+        if {d for d, _ in moved} & dex_classes(new[name]):
+            die(f'{name} still defines a hooked class')
+    z = zipfile.ZipFile(src)
+    manifest = vi_manifest.patch(z.read('AndroidManifest.xml'))
+    lib, diff = patch_libapp(z.read(LIBAPP), SINGLE_LIBAPP_SHA)
+    marker = f'Vietnamese UI installer profile: {a.mode}\n'.encode()
+    unsigned = work / 'unsigned.apk'
+    copy_zip(src, unsigned, replace={**{n: new[n] for n in changed}, 'AndroidManifest.xml': manifest, LIBAPP: lib},
+             add={hook_dex: new[hook_dex], ADDON_DEX: addon, 'assets/turboio/' + MODE_ASSET[a.mode]: marker})
+    report['changes'] += [f'rebuilt {", ".join(changed)}', f'{hook_dex}: hooked classes', f'{ADDON_DEX}: add-on',
+                          'manifest: + OtaService', f'libapp.so: {diff} bytes (update routes -> 127.0.0.1:18794)',
+                          f'asset turboio/{MODE_ASSET[a.mode]}']
+    env = dict(os.environ, LD_LIBRARY_PATH=str(pathlib.Path(a.zipalign).parent / 'binary-lib/linux-lib64-33_0_2'))
+    aligned = work / 'aligned.apk'
+    subprocess.run([a.zipalign, '-p', '-f', '4', str(unsigned), str(aligned)], check=True, env=env)
+    dst = out / f'RayNeo_AI_1.0.30_VI-{a.mode}.apk'
+    subprocess.run(['java', '-jar', a.apksigner, 'sign', '--ks', a.keystore, '--ks-pass', 'pass:' + a.ks_pass,
+                    '--out', str(dst), str(aligned)], check=True)
+    subprocess.run(['java', '-jar', a.apksigner, 'verify', str(dst)], check=True)
+    subprocess.run([a.zipalign, '-c', '-p', '4', str(dst)], check=True, env=env)
+    report['output'] = {'file': dst.name, 'sha256': sha(dst.read_bytes()), 'bytes': dst.stat().st_size}
+    (out / 'report.json').write_text(json.dumps(report, indent=2) + '\n')
+    shutil.rmtree(work)
+    print(json.dumps(report, indent=2))
+
+
 def main():
     ap = argparse.ArgumentParser()
-    for k in ('mode', 'apks', 'addon', 'apktool', 'zipalign', 'apksigner', 'keystore', 'ks-pass', 'out'):
+    for k in ('mode', 'addon', 'apktool', 'zipalign', 'apksigner', 'keystore', 'ks-pass', 'out'):
         ap.add_argument('--' + k, required=True)
+    ap.add_argument('--apks', help='folder with the 5 Play splits (blocked by PairIP; kept for reference)')
+    ap.add_argument('--apk', help='RayNeo direct-download single APK (preferred)')
     a = ap.parse_args()
+    if bool(a.apks) == bool(a.apk):
+        die('give exactly one of --apk or --apks')
+    if a.apk:
+        return single(a)
     if a.mode not in MODE_ASSET:
         die('mode must be dryrun or install')
     apks, out = pathlib.Path(a.apks), pathlib.Path(a.out)

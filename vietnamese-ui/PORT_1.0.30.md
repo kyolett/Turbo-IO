@@ -51,3 +51,22 @@ A re-signed build must sign every split with the same key and install them toget
 
 Plan: an OTA-only build of the add-on (only the firmware-install hooks), with the firmware pin
 set changed from TVP2 to the Vietnamese 1.0.7.15 package built by `build_vi.py`.
+
+## Blocker: Google Play license check (PairIP) in the Play build
+
+The Play-distributed 1.0.30 (523) build contains PairIP's license check (`com.pairip.licensecheck`, 46
+classes) and uses `com.pairip.application.Application` as the app's startup class. On every launch it:
+
+1. checks `InstallSourceInfo.getInstallingPackageName()` and fails with "wrong installer" unless the app
+   was installed by Google Play (`com.android.vending`);
+2. asks Play's licensing service (`ILicensingService` / `IBackgroundLicensingService`).
+
+A re-signed copy installed with SAI or adb would therefore show PairIP's "Get this app from Play" screen.
+This project does not remove or work around licensing (same policy as Turbo IO), so the Play build is not
+a usable input. Turbo IO's Android inputs were RayNeo's direct-download APKs (domestic 1.0.6, overseas
+1.0.7 from the official download page), which is the input to use here too.
+
+`vi-installer/package_130.py` is otherwise complete and was verified end to end against the Play build
+(hooks inserted, hooked classes moved to classes8.dex, add-on in classes9.dex, manifest service added,
+libapp.so routes patched, all splits zipaligned and signed with one key, `apksigner verify` passing).
+For a direct-download APK only the input pins (and possibly the single-APK layout) need updating.

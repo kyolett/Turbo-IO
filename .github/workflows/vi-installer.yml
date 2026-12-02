@@ -36,7 +36,7 @@ jobs:
           (cd vi-installer/dist && sha256sum addon.dex > addon.dex.sha256)
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add vi-installer/dist/addon.dex vi-installer/dist/addon.dex.sha256
+          git add -f vi-installer/dist/addon.dex vi-installer/dist/addon.dex.sha256
           if git diff --cached --quiet; then echo "unchanged"; exit 0; fi
           git commit -m "Build install-only add-on DEX (${GITHUB_SHA::7})"
           git push

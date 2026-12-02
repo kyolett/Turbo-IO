@@ -18,6 +18,10 @@ The glasses firmware (`nuttx_ap.bin`) contains one table of `(key, text)` pointe
 
 Result for 1.0.7.15: AP grows from 9,193,116 to 9,206,244 bytes (limit used by Turbo IO: 9,600,000).
 
+**Why the appended location should be readable:** for 1.0.7.15 the Vietnamese strings start at `0x10a546c0`, exactly where Turbo IO's CROWN2 build for the same firmware places its 204,672-byte add-on module (code plus its own on-screen text), which users have run on real glasses. Writing Vietnamese over the Polish text in place was checked and rejected: Polish-only text is 11,450 bytes in 172 scattered pieces, 19 of them partly shared, while Vietnamese needs 13,082 bytes.
+
+**Your glasses' version matters:** this build is for **Strix OS 1.0.7.15** only.
+
 ## Build
 
 ```sh

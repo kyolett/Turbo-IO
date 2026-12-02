@@ -16,6 +16,7 @@ public final class MiniAddon {
         try{
             if(OfficialOtaBridge.enabled())OfficialOtaBridge.init(a);
             else if(OfficialOtaPreparation.enabled())OfficialOtaPreparation.init(a);
+            NowPlaying.init(a);
             ViewGroup root=(ViewGroup)a.getWindow().getDecorView();
             if(root.findViewWithTag("vi-installer")!=null)return;
             TextView b=new TextView(a);b.setTag("vi-installer");b.setText("VI");b.setTextSize(13);b.setTypeface(null,Typeface.BOLD);
@@ -27,9 +28,9 @@ public final class MiniAddon {
     }
     static void open(Activity a){
         if(!HostAbi.matches()){EditorialUI.notice(a,"This app is not RayNeo AI 1.0.30. The installer is disabled.");return;}
-        if(OfficialOtaBridge.enabled()){OfficialOtaBridge.show(a);return;}
         if(OfficialOtaPreparation.enabled()){OfficialOtaPreparation.show(a);return;}
-        EditorialUI.notice(a,"No installer profile in this build.");
+        // Firmware is installed; the main menu is now Glasses extras, with the installer linked inside it.
+        GlassExtrasUI.show(a);
     }
 
     /** Send-queue hook (coreconnect/y0.s): true = forward unchanged, false = block and report failure. */
@@ -56,5 +57,6 @@ public final class MiniAddon {
     /** Event hook (rayneo_venus_sdk_plugin/r4.E), before the original: observe only, never consume. */
     public static void event(String kind,Map<?,?> data){
         try{if(OfficialOtaBridge.enabled())OfficialOtaBridge.observe(kind,data);}catch(Throwable ignored){}
+        try{GlassCaption.event(kind,data);}catch(Throwable ignored){}
     }
 }

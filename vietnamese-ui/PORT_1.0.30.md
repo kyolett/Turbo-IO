@@ -31,8 +31,23 @@ In 1.0.30 the glasses-connection package is no longer renamed: it is
 | `MainActivity.onPostResume` | present | present |
 | `NotificationsHandlerService` | present | present |
 
-Still needed: the arm64 split (`split_config.arm64_v8a.apk`) for `libapp.so`, to check the
-update-check route strings (`/xrlauncherapi/v1/signApi/gray/upgrade`, `/xrlauncherhwapi/...`).
+## Flutter code (`libapp.so`, arm64 split)
+
+`config.arm64_v8a.apk` SHA-256 `e27f9bd0b48e2563e50fd20402b5ddbfb8a0a7c1b910e8a2a011679d8c87790d`,
+`lib/arm64-v8a/libapp.so` SHA-256 `c447206b17af1aeebc198fd7c683dcea0b51e879183267faa86cb712747535ec`.
+
+| Route string | Offset | Length marker |
+|---|---|---|
+| `/xrlauncherapi/v1/signApi/gray/upgrade` | `0x8eb0ef` | `0xcc` (matches) |
+| `/xrlauncherhwapi/v1/signApi/gray/upgrade` | `0x1066bf` | `0xd0` (matches) |
+
+Each occurs once. Turbo IO's `makeRoute` (official-addon/research/patch-ios105-ota-source.mjs)
+produces same-length, same-hash replacements for both (78 bytes changed in total), so the
+existing source-routing approach applies to 1.0.30 unchanged; only the offsets and SHA pins are new.
+
+The install is a split APK (base, airuntime_resources, config.arm64_v8a, config.en, config.mdpi).
+A re-signed build must sign every split with the same key and install them together
+(e.g. `adb install-multiple` or SAI).
 
 Plan: an OTA-only build of the add-on (only the firmware-install hooks), with the firmware pin
 set changed from TVP2 to the Vietnamese 1.0.7.15 package built by `build_vi.py`.

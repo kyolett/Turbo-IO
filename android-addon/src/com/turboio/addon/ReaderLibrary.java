@@ -23,8 +23,23 @@ final class ReaderLibrary {
  static void statistics(String mode,java.util.function.Consumer<String> result){if(!Arrays.asList("weekly","monthly","annually","overall").contains(mode))return;if(loading||webBusy){result.accept("请等待当前读取完成");return;}loading=true;IO.execute(()->{String message;try{String key=SecretStore.get(app,"weread_key");if(key.isEmpty())throw new IOException();JSONObject j=new JSONObject(ReaderCodec.utf8(BoundedHTTP.request("https://i.weread.qq.com/api/agent/gateway",Collections.singletonMap("Authorization","Bearer "+key),new JSONObject().put("api_name","/readdata/detail").put("skill_version","1.0.4").put("mode",mode).put("baseTime",0).toString(),4*1024*1024)));if(j.has("upgrade_info")||j.optInt("errcode",0)!=0)throw new IOException();JSONObject d=j.optJSONObject("data");if(d==null)d=j;StringBuilder out=new StringBuilder("阅读时长："+duration(d.opt("totalReadTime"))+"\n阅读天数："+(d.opt("readDays") instanceof Number?d.optLong("readDays")+"天":"暂无数据")+"\n自然日均："+duration(d.opt("dayAverageReadTime"))+"\n\n偏好（服务端时长）\n");JSONArray rows=d.optJSONArray("preferCategory");List<JSONObject> categories=new ArrayList<>();if(rows!=null&&rows.length()<=256)for(int i=0;i<rows.length();i++){JSONObject r=rows.optJSONObject(i);if(r!=null&&r.optDouble("readingTime")>0)categories.add(r);}categories.sort((x,y)->Double.compare(y.optDouble("readingTime"),x.optDouble("readingTime")));for(int i=0;i<Math.min(8,categories.size());i++){JSONObject r=categories.get(i);out.append(r.optString("categoryTitle")).append("：").append(duration(r.opt("readingTime"))).append('\n');}out.append("\n投入参考，不等于理解深度；时长包含阅读与收听，不把缺失值当作0。");message=out.toString();}catch(Exception e){message="阅读统计不可用，请检查书架 Key、网络或服务版本";}String value=message;NativeTransfer.MAIN.post(()->{loading=false;result.accept(value);});});}
  private static String duration(Object value){if(!(value instanceof Number))return "暂无数据";double n=((Number)value).doubleValue();if(!Double.isFinite(n)||n<0||n>1e12)return "暂无数据";long s=(long)n;return s>0&&s<60?"不足1分钟":s/3600+"小时"+s%3600/60+"分钟";}
  private static byte[] placeholder(){byte[] p=new byte[5632];for(int y=6;y<82;y++)for(int x=6;x<58;x++)if(x<9||x>54||y<9||y>78)p[y*64+x]=(byte)180;return p;}
- static void importText(byte[] data,ReaderCodec.Book book)throws Exception{if(loading||webBusy||ReaderBridge.active())throw new IOException("请先结束阅读");String s=ReaderCodec.utf8(data);ReaderCodec.wrap(s);ReaderCodec.Book b=book;if(b==null){if(books.size()>=1000)throw new IOException("书架已满");b=new ReaderCodec.Book("local-"+UUID.randomUUID(),"导入的本机书籍","本机 TXT",books.size()+1);books.add(b);}atomic(contentFile(b),data);save();note="正文已保存，可选中发送";}
+ /** Import a PDF, EPUB or TXT file: extract text, paginate-validate, store as the book's content. */
+ static void importFile(String name,byte[] data,ReaderCodec.Book book)throws Exception{
+  if(loading||webBusy||ReaderBridge.active())throw new IOException("Finish the current reading first");
+  byte[] text=ReaderImport.extract(name,data);           /* PDF / EPUB / TXT -> UTF-8 text */
+  String s=ReaderCodec.utf8(text);ReaderCodec.wrap(s);   /* validate it paginates */
+  ReaderCodec.Book b=book;
+  if(b==null){if(books.size()>=1000)throw new IOException("Library full (max 1000)");
+   String title=(name==null||name.isBlank())?firstLine(s):ReaderImport.titleOf(name);
+   b=new ReaderCodec.Book("local-"+UUID.randomUUID(),title,"Imported file",books.size()+1);books.add(b);}
+  atomic(contentFile(b),text);save();note="Saved “"+b.title+"”. Select it to send to the glasses.";}
+ static void removeLocal(ReaderCodec.Book book){
+  if(loading||ReaderBridge.active()||book==null||!book.id.startsWith("local-")){note="Can't remove now — stop reading first";return;}
+  try{books.remove(book);int n=1;for(ReaderCodec.Book x:books)x.token=n++;contentFile(book).delete();save();if(first>=books.size())first=Math.max(0,(books.size()-1)/4*4);if(selected!=null&&selected.id.equals(book.id)){selected=null;lines=Collections.emptyList();}note="Removed “"+book.title+"”";}
+  catch(Exception e){note="Remove failed; shelf unchanged";}
+ }
  private static File contentFile(ReaderCodec.Book b){return new File(app.getFilesDir(),"reader-"+UUID.nameUUIDFromBytes(b.id.getBytes(StandardCharsets.UTF_8))+".txt");}
+ private static String firstLine(String s){for(String ln:s.split("\n",64)){String t=ln.strip();if(!t.isEmpty())return t.length()>80?t.substring(0,80):t;}return "Imported book";}
  static void read(ReaderCodec.Book b,int row){
   if(loading)return;
   try{

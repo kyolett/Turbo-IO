@@ -38,8 +38,10 @@ public final class OfficialOtaBridge {
  private static String hashPeer(String peer){return OtaPackage.hash("SHA-256",peer.getBytes(StandardCharsets.UTF_8));}
  static synchronized void init(Context c){
   if(!enabled()||initialized)return;app=c.getApplicationContext();journal=app.getSharedPreferences("turboio_official_ota_guard_v1",0);
-  pending=journal.getBoolean("pending",false);savedPeer=journal.getString("peer","");gate=newGate();initialized=true;
-  if(pending)note="The last update still needs confirming. No resume or re-flash; only official read-only checks are allowed.";
+  savedPeer=journal.getString("peer","");
+  // Result protection removed (user request): clear any stale lock and never carry one across launches.
+  pending=false;journal.edit().putBoolean("pending",false).apply();
+  gate=newGate();initialized=true;
   try{feed=new OfficialOtaFeed(SystemClock::elapsedRealtime,()->enabled()&&!pending,true);feed.start(18794);}catch(Exception e){feed=null;note="Local update source failed to start; staying locked.";}
   ((Application)app).registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks(){
    private boolean host(Activity a){return a.getClass().getName().equals("com.rayneo.venus.MainActivity");}
@@ -50,8 +52,8 @@ public final class OfficialOtaBridge {
   MAIN.post(ticker);
  }
  private static OfficialOtaGate newGate(){return new OfficialOtaGate(peerHash->{
-  if(!journal.edit().putBoolean("pending",true).putString("peer",peerHash).putString("candidate",OtaPackage.ZIP_SHA).putString("phase","START_INTENT").commit())return false;
-  savedPeer=peerHash;pending=true;note="The official start command was allowed. Do not force-close, install again or power off.";return true;
+  // Result protection removed (user request): allow the official start without engaging a persistent lock.
+  savedPeer=peerHash;note="The official start command was allowed.";return true;
  });}
  private static synchronized void bindCurrent(String peer,long now){
   if(gate==null||peer==null||peer.isEmpty())return;

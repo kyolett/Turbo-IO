@@ -45,6 +45,9 @@ final class GlassExtrasUI {
         if(!NowCard.hasAccess())
             EditorialUI.button(a,s.body,"Grant notification access",false,()->openListenerSettings(a));
 
+        // Reader: import your own PDF/EPUB/TXT books and read them on the glasses home-menu reader.
+        EditorialUI.button(a,s.body,"Reader (PDF / EPUB / TXT)",false,()->ReaderUI.show(a));
+
         // Plugins: features added as small .dex files without rebuilding the app.
         EditorialUI.gap(a,s.body,8);
         s.body.addView(EditorialUI.text(a,"Plugins — "+PluginHost.status(),14,EditorialUI.MUTED));

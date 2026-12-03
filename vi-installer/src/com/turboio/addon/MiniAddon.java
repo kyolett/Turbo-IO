@@ -18,6 +18,7 @@ public final class MiniAddon {
             else if(OfficialOtaPreparation.enabled())OfficialOtaPreparation.init(a);
             NowPlaying.init(a);
             NowCard.init(a);
+            ReaderLibrary.init(a);
             PluginHost.load(a);
             PluginHost.onResume(a);
             ViewGroup root=(ViewGroup)a.getWindow().getDecorView();
@@ -62,6 +63,7 @@ public final class MiniAddon {
         try{if(OfficialOtaBridge.enabled())OfficialOtaBridge.observe(kind,data);}catch(Throwable ignored){}
         try{GlassCaption.event(kind,data);}catch(Throwable ignored){}
         try{NativeTransfer.event(kind,data);}catch(Throwable ignored){}
+        try{ReaderTransfer.event(kind,data);}catch(Throwable ignored){}
         try{PluginHost.onEvent(kind,data);}catch(Throwable ignored){}
     }
 }

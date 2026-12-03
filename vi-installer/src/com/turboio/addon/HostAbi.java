@@ -12,6 +12,10 @@ final class HostAbi {
     static String sendFailed(){return "MESSAGE_SEND_FAILED";}
     static String send(){return "v";}                  // w.v(v0, Function2)
     static String list(){return "i";}                  // static w.i(): connected-device records (f0: a id, b() connected)
+    // File transfer (reader book streaming), RayNeo AI 1.0.30:
+    static String file(){return "w";}                  // w.w(File, deviceId, mc.q core, taskId) -> String taskId
+    static String core(){return "mc.q";}               // enum; SmallCore / LargeCore
+    static String coreSmall(){return "SmallCore";}     // mc.q.SmallCore enum constant
     /** True only when the running app has the exact 1.0.30 shape this build was made for. */
     static boolean matches(){
         try{

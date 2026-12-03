@@ -177,6 +177,23 @@ def patch_libapp(lib, pin):
     return bytes(patched), diff
 
 
+ASR_LANGUAGE = 'vi-VN'  # the stock recognizer already supports this for live captions
+
+
+def force_asr_language(host, code=ASR_LANGUAGE):
+    """Make the built-in AI assistant recognise `code`: force the language the
+    voice_assistant_set_language_code handler applies to the recognizer. One line, in the assistant
+    branch only (not the live-caption branch), so the stock Vietnamese recognition is reused."""
+    f = class_file(host, 'Lcom/rayneo/rayneo_venus_sdk_plugin/p3;')
+    text = f.read_text(encoding='utf-8')
+    if f'const-string v15, "{code}"' in text:
+        die('assistant ASR language already forced; start from the original APK')
+    anchor = '    :goto_38\n'
+    if text.count(anchor) != 1:
+        die(f'assistant ASR language anchor not unique in p3 (found {text.count(anchor)})')
+    f.write_text(text.replace(anchor, anchor + f'\n    const-string v15, "{code}"\n', 1), encoding='utf-8')
+
+
 def single(a):
     """Direct-download single APK: hooks, add-on, manifest and libapp.so routes in one file, one signature."""
     src, out = pathlib.Path(a.apk), pathlib.Path(a.out)
@@ -200,6 +217,8 @@ def single(a):
         rel = f.relative_to(host); dest = host / HOOK_DIR / pathlib.Path(*rel.parts[1:])
         dest.parent.mkdir(parents=True, exist_ok=True); shutil.move(str(f), str(dest)); moved.append((desc, rel.parts[0]))
         report['changes'].append(f'hook {desc} (moved from {rel.parts[0]})')
+    force_asr_language(host)  # p3 stays in smali_classes4, which r4's hook already rebuilds
+    report['changes'].append(f'assistant ASR language forced to {ASR_LANGUAGE} (p3)')
     rebuilt = work / 'rebuilt.apk'
     subprocess.run(['java', '-jar', a.apktool, 'b', str(host), '-o', str(rebuilt)], check=True)
     with zipfile.ZipFile(rebuilt) as z:

@@ -18,6 +18,8 @@ public final class MiniAddon {
             else if(OfficialOtaPreparation.enabled())OfficialOtaPreparation.init(a);
             NowPlaying.init(a);
             NowCard.init(a);
+            PluginHost.load(a);
+            PluginHost.onResume(a);
             ViewGroup root=(ViewGroup)a.getWindow().getDecorView();
             if(root.findViewWithTag("vi-installer")!=null)return;
             TextView b=new TextView(a);b.setTag("vi-installer");b.setText("VI");b.setTextSize(13);b.setTypeface(null,Typeface.BOLD);
@@ -60,5 +62,6 @@ public final class MiniAddon {
         try{if(OfficialOtaBridge.enabled())OfficialOtaBridge.observe(kind,data);}catch(Throwable ignored){}
         try{GlassCaption.event(kind,data);}catch(Throwable ignored){}
         try{NativeTransfer.event(kind,data);}catch(Throwable ignored){}
+        try{PluginHost.onEvent(kind,data);}catch(Throwable ignored){}
     }
 }

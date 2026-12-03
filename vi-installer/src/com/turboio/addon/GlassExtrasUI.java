@@ -45,6 +45,15 @@ final class GlassExtrasUI {
         if(!NowCard.hasAccess())
             EditorialUI.button(a,s.body,"Grant notification access",false,()->openListenerSettings(a));
 
+        // Plugins: features added as small .dex files without rebuilding the app.
+        EditorialUI.gap(a,s.body,8);
+        s.body.addView(EditorialUI.text(a,"Plugins — "+PluginHost.status(),14,EditorialUI.MUTED));
+        for(Feature f:PluginHost.list()){
+            final Feature feat=f;
+            EditorialUI.button(a,s.body,f.name(),false,()->{try{feat.openMenu(a);}catch(Throwable t){EditorialUI.notice(a,"Plugin error");}});
+        }
+        EditorialUI.button(a,s.body,"Import plugin…",false,()->PluginHost.importViaPicker(a));
+
         if(OfficialOtaBridge.enabled())
             EditorialUI.button(a,s.body,"Firmware installer (advanced)",false,()->OfficialOtaBridge.show(a));
 

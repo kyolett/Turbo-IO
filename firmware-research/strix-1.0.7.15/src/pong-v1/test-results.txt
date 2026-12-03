@@ -1,0 +1,4 @@
+idle run: player 0 - 7 cpu, ticks~303
+perfect run: player 7 - 0 cpu, bounces 686
+
+ALL PONG CORE TESTS PASSED

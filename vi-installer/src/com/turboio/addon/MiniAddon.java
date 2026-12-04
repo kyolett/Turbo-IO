@@ -19,6 +19,7 @@ public final class MiniAddon {
             NowPlaying.init(a);
             NowCard.init(a);
             ReaderLibrary.init(a);
+            VolumeControl.init(a);
             PluginHost.load(a);
             PluginHost.onResume(a);
             ViewGroup root=(ViewGroup)a.getWindow().getDecorView();

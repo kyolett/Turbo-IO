@@ -22,16 +22,16 @@ final class OtaPackage {
  /** Unpacked members of the 1.0.7.15 package total about 20.4 MB (TVP2 used a 19 MB cap). */
  static final int EXPANDED_LIMIT=24000000;
  // GENERATED-BEGIN
- static final int ZIP_SIZE=10637612, AP_SIZE=9411272;
- static final String ZIP_SHA="ffcb6178e2806897e2aec9844c258cdac102327b2c3e96bf3cb823dec98a1454";
- static final String AP_SHA="eb83ebdb432e39333b5e30e7585c38b820ee290efe24e1c73a1aa63f57b75967";
+ static final int ZIP_SIZE=10630799, AP_SIZE=9411336;
+ static final String ZIP_SHA="576d89095a97a8edd76563fb666be190371f2fb81080dcacc560b46b800527b8";
+ static final String AP_SHA="4069b5c7c66a4fedce562d77297050be4aeec2a0a6b49fdca7e11292c11f1628";
  // Restoring the AP row to the stock values must reproduce the stock 1.0.7.15 manifest exactly.
  private static final int STOCK_AP_SIZE=9193116;
  private static final String STOCK_AP_MD5="4208a2a46238747541c565f06e75179c";
  private static final String STOCK_MANIFEST="6f384f752410c7c3df633b955c23873a558ab924e0bc02fc3825421cc9d253ff";
  // Every member except nuttx_ap.bin and OtaFileInfo.json is byte-identical to stock 1.0.7.15.
  private static final String[] PINS={
-  "OtaFileInfo.json 2754 ffddf18ccc53284bc1a6601f95abf300ddcda6dab6c4430e6bfe997f5a1be831",
+  "OtaFileInfo.json 2754 0346e698e832afd8058b30e8f403fae535c8f6affc2cf9ba86198f7a7f74afd5",
   "amap_rtos_sdk 775548 a14c47776864b5786bf61e4c37e159259c8d7c9b94ad6664e4526eadc445574a",
   "bt_controller.bin 613996 180613fd6999479576e11fe30fba8e40b753c07fe14e641b7b643223cfadcf8b",
   "cb_fw_venus.bin 114592 8799f12071bdac082218e3601c24ab0989275fc2f7db74e37b8314a225c2cf7d",
@@ -41,7 +41,7 @@ final class OtaPackage {
   "fac_test_img.bin 1821552 18eb0901c3e0daeae48dd5f015252b6931ea7368f0160c2c985c4e74296d17eb",
   "images.bin 450307 7dbcdb1ea6d299e22d162b83090425490cdbf5539334faefbbc3055bbd0cf820",
   "lotties.bin 757200 1a8df3b76a77d306f77e323b539f8531d99a52173634bacedca5c0e497b6b537",
-  "nuttx_ap.bin 9411272 eb83ebdb432e39333b5e30e7585c38b820ee290efe24e1c73a1aa63f57b75967",
+  "nuttx_ap.bin 9411336 4069b5c7c66a4fedce562d77297050be4aeec2a0a6b49fdca7e11292c11f1628",
   "nuttx_apc1.bin 1443144 9ab171cfffeaaa1a3f2bbad1e754cfaf62b78778e3ae94283426e1b7a80d7184",
   "nuttx_audio.bin 1461920 549a72c032595e3829da7d63b7e1fd13cceda1a55dfefa7a7cad02db5a9b42ab",
   "nuttx_bth.bin 1279220 854278b7808d7b3f76147ea29e23b0d92186fb81e427590a916ca312f63c697b",

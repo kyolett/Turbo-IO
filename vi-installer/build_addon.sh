@@ -9,7 +9,7 @@ d8="$sdk/build-tools/35.0.0/d8"
 stock=../firmware-research/strix-1.0.7.15/stock/Strix-OS-1.0.7.15-original.zip
 # Candidate = Turbo IO CROWN2 (music runtime + dashboard card) with the Vietnamese strings merged in,
 # built offline by vietnamese-ui/build_vi.py and committed here so the pinned bytes are reproducible.
-candidate=dist/firmware/StrixOS-1.0.7.15-Crown2-English.zip
+candidate=dist/firmware/StrixOS-1.0.7.15-Crown2-MenuEN.zip
 (cd dist/firmware && sha256sum -c SHA256SUMS)
 rm -rf build && mkdir -p build/test build/classes build/dex
 # 1. Offline logic tests (pure Java, no Android).
